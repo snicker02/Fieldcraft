@@ -72,6 +72,39 @@ export class Preview {
     if (!gl) throw new Error('WebGL2 is not available for the preview');
     this.gl = gl;
 
+    this._initGL();
+    // GPU context loss (phones reclaim it when the tab is backgrounded): stop drawing, then
+    // rebuild the program and buffers and re-upload the current mesh on restore.
+    this.lost = false;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this._initGL();
+      const n = this.indexCount;
+      if (this._mesh && n) this.setMesh(this._mesh);
+      this.lost = false;
+      this._dirty = true;
+    });
+    this.indexCount = 0;
+    this.indexType = gl.UNSIGNED_SHORT;
+
+    this.center = [0, 0, 0];
+    this.radius = 32;
+    this.yaw = 0.7;
+    this.pitch = 0.5;
+    this.dist = 3;
+
+    this._proj = new Float32Array(16);
+    this._view = new Float32Array(16);
+    this._vp = new Float32Array(16);
+    this._dirty = true;
+
+    this._bindInput();
+    this._loop = this._loop.bind(this);
+    requestAnimationFrame(this._loop);
+  }
+
+  _initGL() {
+    const gl = this.gl;
     const mk = (type, src) => {
       const s = gl.createShader(type);
       gl.shaderSource(s, src);
@@ -93,23 +126,6 @@ export class Preview {
 
     this.vao = gl.createVertexArray();
     this.buffers = { pos: gl.createBuffer(), nrm: gl.createBuffer(), col: gl.createBuffer(), idx: gl.createBuffer() };
-    this.indexCount = 0;
-    this.indexType = gl.UNSIGNED_SHORT;
-
-    this.center = [0, 0, 0];
-    this.radius = 32;
-    this.yaw = 0.7;
-    this.pitch = 0.5;
-    this.dist = 3;
-
-    this._proj = new Float32Array(16);
-    this._view = new Float32Array(16);
-    this._vp = new Float32Array(16);
-    this._dirty = true;
-
-    this._bindInput();
-    this._loop = this._loop.bind(this);
-    requestAnimationFrame(this._loop);
   }
 
   _bindInput() {
@@ -132,6 +148,7 @@ export class Preview {
   }
 
   setMesh(mesh, bounds) {
+    this._mesh = mesh;
     const gl = this.gl;
     gl.bindVertexArray(this.vao);
     const attr = (buf, data, loc, size) => {
@@ -172,7 +189,7 @@ export class Preview {
 
   _loop() {
     this._resize();
-    if (this._dirty) this.draw();
+    if (this._dirty && !this.lost) this.draw();
     requestAnimationFrame(this._loop);
   }
 
