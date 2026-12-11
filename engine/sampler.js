@@ -128,6 +128,18 @@ export class FieldSampler {
     this.programKey = null;
     this.uniformCache = new Map();
     this._target = null;
+    // GPU context loss: every program and target is gone; drop them so the next sample rebuilds
+    this.lost = false;
+    if (this.canvas.addEventListener) {
+      this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+      this.canvas.addEventListener('webglcontextrestored', () => {
+        this.vao = gl.createVertexArray();
+        this.program = null; this.programKey = null;
+        this.uniformCache.clear();
+        this._target = null;
+        this.lost = false;
+      });
+    }
   }
 
   get limits() {

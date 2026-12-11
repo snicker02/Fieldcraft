@@ -1,4 +1,4 @@
-# Fieldcraft 0.2.0
+# Fieldcraft 0.2.1
 
 Signed distance fields from a raymarcher, out the other end as Minecraft
 Bedrock structures.
@@ -186,6 +186,9 @@ Colour-space palette matching and the stair/slab surface detailer. Both are
 later passes over blockcore rather than changes to Fieldcraft, which is why the
 palette sits behind a single `blockFor()` call and the shade byte is already
 carried through the voxel value unused.
+
+## Changelog
+- **0.2.1** — Survives GPU context loss: the 3D preview rebuilds and re-uploads the build, and the field sampler rebuilds its programs, when the browser restores the context (common on phones after switching apps).
 
 ## License
 
