@@ -13,7 +13,7 @@ import {
 } from './engine/blockcore/index.js';
 import { Preview } from './engine/preview.js';
 
-export const FIELDCRAFT_VERSION = '0.2.0';
+export const FIELDCRAFT_VERSION = '0.2.1';
 
 const $ = id => document.getElementById(id);
 const state = {
@@ -154,7 +154,7 @@ async function build() {
   const grid = new VoxelGrid({ budget });
 
   try {
-    if (!state.sampler) state.sampler = new FieldSampler();
+    if (!state.sampler || state.sampler.lost) state.sampler = new FieldSampler();
     log(`Sampling ${res}³ …`);
     let inside = 0;
 
